@@ -25,6 +25,7 @@ main{padding:20px max(4vw,16px) 48px}
 .note{background:var(--panel);border-radius:10px;padding:12px 14px;font-size:15px;color:var(--soft);margin-bottom:18px}
 .note b{color:var(--ink)}
 .tbd{border-bottom:2px dashed var(--acc)}
+footer{border-top:1px solid var(--line);padding:18px max(4vw,16px) 28px;color:var(--soft);font-size:15px}footer a{color:inherit;font-weight:600;overflow-wrap:anywhere}
 form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
 .full{grid-column:1/-1}
 @media(max-width:600px){form{grid-template-columns:minmax(0,1fr)}}
@@ -112,7 +113,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 
  <section id="v-done" class="done" hidden>
   <h2>Order received</h2>
-  <p>Your order number is <b id="oid"></b>. We'll reply with a written quote within <span class="tbd">2 business days</span>.</p>
+  <p>Your order number is <b id="oid"></b>. We'll reply with a written quote within <span class="tbd">2 business days</span>. Questions? Email <a href="mailto:Torey.Surething@ironpine3d.com">Torey.Surething@ironpine3d.com</a>.</p>
   <p>Save this link. It shows your quote and has the <b>Pay now</b> button once your quote is ready:<br><a id="olink" href="#"></a></p>
   <p id="acctnote" hidden>You can also see this order any time under <b>My orders</b>.</p>
   <button class="btn" id="again" type="button">Place another order</button>
@@ -131,6 +132,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div id="list"><p class="note">Loading orders…</p></div>
  </section>
 </div></main>
+<footer><div class="w">Questions about an order or a quote? Email <a href="mailto:Torey.Surething@ironpine3d.com">Torey.Surething@ironpine3d.com</a></div></footer>
 
 <script>
 // Paste your Supabase project URL and anon (public) key here
@@ -321,7 +323,7 @@ if(qs.get("order")){
  document.querySelector(".tabs").hidden=true;$("v-form").hidden=true;$("v-status").hidden=false;
  (async()=>{const box=$("v-status");let o=null;
   try{const r=await db.rpc("order_status",{p_id:qs.get("order"),p_token:qs.get("k")||""});if(r.error)throw r.error;o=r.data&&r.data[0]}catch(x){}
-  box.innerHTML=o?orderCard(o,true):'<p class="note">We couldn\'t find that order. Check the link in your email, or contact us.</p>';
+  box.innerHTML=o?orderCard(o,true):'<p class="note">We couldn\'t find that order. Check the link in your email, or email us at <a href="mailto:Torey.Surething@ironpine3d.com">Torey.Surething@ironpine3d.com</a>.</p>';
  })();
 }else{
  // The shop tab stays hidden from customers. Torey logs in at ironpine3d.com/?shop; after that it shows whenever the shop account is logged in.
