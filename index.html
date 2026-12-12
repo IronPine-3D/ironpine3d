@@ -68,6 +68,25 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .st .amt{font-size:34px;font-weight:800;margin:10px 0 4px}
 .st a.btn{display:inline-flex;align-items:center;text-decoration:none;margin-top:12px}
 .warn{color:var(--acc);font-weight:600}
+.btn2[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 28px}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+.acctf{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;max-width:420px}
+.acctf h2{margin:0}.soft{color:var(--soft);margin:0}
+.linkb{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}
+.acchead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.acchead h2{margin:0}
+.myo p{margin:4px 0}.myo .big{font-size:20px}.myo a.btn{display:inline-flex;align-items:center;text-decoration:none;margin-top:8px}
+.ctable{display:grid;font-size:15px;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:12px}
+.crow{display:grid;grid-template-columns:1.2fr 1.8fr 1fr .9fr .6fr .7fr;gap:10px;padding:9px 12px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.crow:first-child{border-top:0}.chead{font-weight:700;background:var(--panel)}
+@media(max-width:700px){.crow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.chead{display:none}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:20px}
+.tile{background:var(--panel);border-radius:10px;padding:12px 14px}
+.tk{font-size:14px;color:var(--soft);font-weight:600}.tv{font-size:28px;font-weight:800;line-height:1.2;margin-top:2px;font-variant-numeric:tabular-nums}.ts{font-size:13px;color:var(--soft)}
+.panel h3{font-size:16px;margin:0 0 8px}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.bt{height:12px;background:var(--panel);border-radius:0 4px 4px 0}.bf{display:block;height:100%;background:light-dark(#2f6b48,#6fb08a);border-radius:0 4px 4px 0}
+.bv{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 </style>
 </head>
 <body>
@@ -82,7 +101,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
  <div class="tabs" role="tablist">
   <button role="tab" id="t-print" aria-selected="true">Order a print</button>
   <button role="tab" id="t-model" aria-selected="false">Request modeling</button>
-  <button role="tab" id="t-admin" aria-selected="false" hidden>Print queue (shop)</button>
+  <button role="tab" id="t-acct" aria-selected="false">My account</button>
+  <button role="tab" id="t-admin" aria-selected="false" hidden>Shop</button>
  </div>
 
  <section id="v-form">
@@ -94,13 +114,17 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <h2>Order received</h2>
   <p>Your order number is <b id="oid"></b>. We'll reply with a written quote within <span class="tbd">2 business days</span>.</p>
   <p>Save this link. It shows your quote and has the <b>Pay now</b> button once your quote is ready:<br><a id="olink" href="#"></a></p>
+  <p id="acctnote" hidden>You can also see this order any time under <b>My orders</b>.</p>
   <button class="btn" id="again" type="button">Place another order</button>
  </section>
+
+ <section id="v-acct" hidden></section>
 
  <section id="v-status" class="st" hidden><p class="note">Loading your order…</p></section>
 
  <section id="v-admin" hidden>
   <p class="note"><b>Your work queue.</b> Open jobs come first, oldest at the top. To quote: enter the price, paste your Stripe payment link, Save, then send the customer their order link and set the status to Quote sent. <b>Only print after the status is Paid</b> (check Stripe first). For each print: open the file link in Bambu Studio, slice it, send it to the H2S or H2D, then move the status along.</p><div class="filters">
+   <button class="btn2" id="av-d" aria-pressed="true">Dashboard</button><button class="btn2" id="av-o" aria-pressed="false">Print queue</button><button class="btn2" id="av-c" aria-pressed="false">Customers</button>
    <select id="flt" aria-label="Filter by status"><option value="">All statuses</option></select>
    <span id="count" class="note" style="margin:0;padding:10px 12px"></span>
   </div>
@@ -144,13 +168,32 @@ const $=id=>document.getElementById(id);
 const custLink=o=>location.origin+location.pathname+"?order="+encodeURIComponent(o.id)+"&k="+encodeURIComponent(o.token||"");
 const money=v=>v==null||v===""?"":"$"+Number(v).toFixed(2);
 const okUrl=u=>/^https:\/\/\S+$/i.test(u||"");
-let mode="print",db=null;
-const show=m=>{mode=m;for(const t of ["print","model","admin"])$("t-"+t).setAttribute("aria-selected",t===m);
- $("v-admin").hidden=m!=="admin";$("v-done").hidden=true;$("v-form").hidden=m==="admin";
- if(m!=="admin"){$("intro").innerHTML=FORMS[m].intro;$("f").innerHTML=FORMS[m].html}};
-for(const t of ["print","model","admin"])$("t-"+t).onclick=()=>show(t);
-show("print");
+const MSG={"New":"We're reviewing your order and will send a quote soon.","Quote sent":"Your quote is ready. Work starts once it's paid.","Deposit paid":"Deposit received, thank you. Modeling is underway.","Paid":"Payment received, thank you. Your job is in the print line.","Sliced":"Paid. Your job is being prepared for printing.","Printing":"Paid. Your part is printing now.","Ready":"Your order is ready for pickup or shipping.","Done":"This order is complete. Thanks for choosing Iron Pine!","Declined":"We weren't able to take this order. Check your email for details."};
+// Customer-facing summary of one order: status, place in line, quote, Pay now
+const orderCard=(o,full)=>{const pos=o.queue_pos;const payable=okUrl(o.pay_url)&&["Quote sent","Deposit paid"].includes(o.status);
+ const line=pos?`<p class="${full?"amt":"big"}">You're #${Number(pos)} in line</p><p>${pos==1?"Your job is next on the printer.":`${Number(pos)-1} paid job${pos==2?"":"s"} ahead of yours.`}</p>`:"";
+ return `<p>Order <b>${esc(o.id)}</b> · ${esc(o.type)}${o.created?" · "+esc(new Date(Number(o.created)).toLocaleDateString()):""}</p><p class="big">${esc(o.status)}</p><p>${esc(MSG[o.status]||"")}</p>`+line+
+  (o.quote!=null?`<p class="${full?"amt":"big"}">${esc(money(o.quote))}</p><p>Quoted total${o.pay_note&&o.pay_note!=="Full payment"&&payable?` · this payment: <b>${esc(o.pay_note)}</b>`:""}</p>`:"")+
+  (payable?`<a class="btn" href="${esc(o.pay_url)}" rel="noopener">Pay now</a>${full?'<p class="note" style="margin-top:14px">Secure checkout by Stripe. After you pay, we\'ll mark your order Paid and start work.</p>':""}`:"")};
 
+let mode="print",db=null,me=null,isAdmin=false,profile=null,recovery=false;
+try{db=window.supabase.createClient(SUPA_URL,SUPA_KEY)}catch(x){db=null}
+const qs=new URLSearchParams(location.search);
+const TABS=["print","model","acct","admin"];
+const show=m=>{mode=m;for(const t of TABS)$("t-"+t).setAttribute("aria-selected",t===m);
+ $("v-admin").hidden=m!=="admin";$("v-acct").hidden=m!=="acct";$("v-done").hidden=true;$("v-form").hidden=m==="admin"||m==="acct";
+ if(m==="print"||m==="model"){$("intro").innerHTML=FORMS[m].intro+(me&&!isAdmin?"":` <b>Tip:</b> <a href="?acct">create a free account</a> to track all your orders in one place.`);$("f").innerHTML=FORMS[m].html;
+  if(profile){for(const [id,v] of [["name",profile.name],["email",profile.email],["phone",profile.phone]])if(v&&$(id))$(id).value=v}}
+ if(m==="acct")renderAcct();if(m==="admin")start()};
+for(const t of TABS)$("t-"+t).onclick=()=>show(t);
+
+// ---- who is logged in ----
+const refreshAuth=async()=>{me=null;isAdmin=false;profile=null;
+ if(db){try{const {data}=await db.auth.getSession();me=data.session?.user||null;
+  if(me){const a=await db.rpc("is_admin");isAdmin=a.data===true;const p=await db.from("customers").select("*").eq("id",me.id).maybeSingle();profile=p.data||null}}catch(x){}}
+ $("t-admin").hidden=!(isAdmin||qs.has("shop"));$("t-acct").textContent=me&&!isAdmin?"My orders":"My account"};
+
+// ---- order forms ----
 $("f").addEventListener("submit",async e=>{
  e.preventDefault();const f=e.target,err=$("err");
  if($("deliver").value==="Ship to me")$("addr").required=true;else $("addr").required=false;
@@ -162,29 +205,99 @@ $("f").addEventListener("submit",async e=>{
   const lab=el.closest("[data-lab]")?.dataset.lab||el.nextElementSibling?.textContent.replace(/\s*\*$/,"")||el.id;
   const v=el.type==="checkbox"?(el.checked?"Yes":"No"):el.value.trim();if(v)o.fields[lab]=v}
  o.id="IP-"+Date.now().toString(36).toUpperCase().slice(-6);o.token=crypto.randomUUID().replace(/-/g,"");
+ if(me&&!isAdmin)o.customer_id=me.id;
  err.textContent="Sending…";
  o.files=[];
  try{if(!db)throw 0;for(const file of $("up").files){if(file.size>52428800)throw 0;const path=o.id+"/"+file.name.replace(/[^\w.-]/g,"_");const r=await db.storage.from("uploads").upload(path,file);if(r.error)throw r.error;o.files.push(path)}
   const r=await db.from("orders").insert(o);if(r.error)throw r.error}
  catch(x){err.textContent="Couldn't send the order right now. Please try again in a minute.";return}
- $("oid").textContent=o.id;const ln=custLink(o);$("olink").href=ln;$("olink").textContent=ln;$("v-form").hidden=true;$("v-done").hidden=false;
+ $("oid").textContent=o.id;const ln=custLink(o);$("olink").href=ln;$("olink").textContent=ln;
+ $("acctnote").hidden=!o.customer_id;$("v-form").hidden=true;$("v-done").hidden=false;
 });
 $("again").onclick=()=>show(mode);
 
+// ---- customer accounts ----
+const renderAcct=async()=>{const box=$("v-acct");
+ if(!db){box.innerHTML='<p class="note">Accounts are not available yet.</p>';return}
+ if(recovery){box.innerHTML=`<form id="np" class="acctf"><h2>Choose a new password</h2><div><label for="np-p">New password <small>(8+ characters)</small></label><input id="np-p" type="password" minlength="8" autocomplete="new-password"></div><p class="err" id="np-err" role="alert"></p><button class="btn">Save password</button></form>`;
+  $("np").onsubmit=async e=>{e.preventDefault();const r=await db.auth.updateUser({password:$("np-p").value});if(r.error)$("np-err").textContent=r.error.message;else{recovery=false;await refreshAuth();renderAcct()}};return}
+ if(!me){box.innerHTML=`<div class="two">
+  <form id="li" class="acctf"><h2>Log in</h2><div><label for="li-e">Email</label><input id="li-e" type="email" autocomplete="username"></div><div><label for="li-p">Password</label><input id="li-p" type="password" autocomplete="current-password"></div><p class="err" id="li-err" role="alert"></p><button class="btn">Log in</button><p><button type="button" class="linkb" id="forgot">Forgot your password?</button></p></form>
+  <form id="su" class="acctf"><h2>Create an account</h2><p class="soft">Track every order, see your place in the print line, and reorder faster.</p><div><label for="su-n">Name *</label><input id="su-n" autocomplete="name" required></div><div><label for="su-e">Email *</label><input id="su-e" type="email" autocomplete="email" required></div><div><label for="su-ph">Phone</label><input id="su-ph" type="tel" autocomplete="tel"></div><div><label for="su-p">Password * <small>(8+ characters)</small></label><input id="su-p" type="password" minlength="8" autocomplete="new-password" required></div><p class="err" id="su-err" role="alert"></p><button class="btn">Create account</button></form></div>`;
+  $("li").onsubmit=async e=>{e.preventDefault();const r=await db.auth.signInWithPassword({email:$("li-e").value.trim(),password:$("li-p").value});
+   if(r.error){$("li-err").textContent=/confirm/i.test(r.error.message)?"Please confirm your email first. Check your inbox for the link.":"Wrong email or password.";return}
+   await refreshAuth();show(isAdmin?"admin":"acct")};
+  $("forgot").onclick=async()=>{const em=$("li-e").value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){$("li-err").textContent="Type your email above first.";return}
+   await db.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname+"?acct"});$("li-err").textContent="If that email has an account, we've sent a reset link."};
+  $("su").onsubmit=async e=>{e.preventDefault();const n=$("su-n").value.trim(),em=$("su-e").value.trim(),pw=$("su-p").value,err=$("su-err");
+   if(!n||!/^\S+@\S+\.\S+$/.test(em)){err.textContent="Please enter your name and a valid email.";return}if(pw.length<8){err.textContent="Password needs at least 8 characters.";return}
+   const r=await db.auth.signUp({email:em,password:pw,options:{data:{name:n,phone:$("su-ph").value.trim()},emailRedirectTo:location.origin+location.pathname+"?acct"}});
+   if(r.error){err.textContent=r.error.message;return}
+   if(r.data.session){await refreshAuth();renderAcct()}else box.innerHTML=`<div class="st"><p class="big">Check your email</p><p>We sent a confirmation link to <b>${esc(em)}</b>. Click it to finish creating your account.</p></div>`};
+  return}
+ if(isAdmin){box.innerHTML=`<p class="note">You're logged in as the shop. Use the Print queue tab. <button class="linkb" id="lo">Log out</button></p>`;$("lo").onclick=logout;return}
+ box.innerHTML=`<div class="acchead"><h2>Hi${profile?.name?", "+esc(profile.name.split(" ")[0]):""}</h2><button class="btn2" id="lo">Log out</button></div><div id="mine"><p class="note">Loading your orders…</p></div>`;$("lo").onclick=logout;
+ const r=await db.rpc("my_orders");const rows=r.data||[];
+ $("mine").innerHTML=r.error?'<p class="note">Couldn\'t load your orders. Try again in a minute.</p>':rows.length?rows.map(o=>`<div class="ord myo">${orderCard(o,false)}</div>`).join(""):'<p class="note">No orders yet. Use the Order a print or Request modeling tab, and your orders will show up here.</p>'};
+const logout=async()=>{await db.auth.signOut();await refreshAuth();show("acct")};
+
+// ---- shop: print queue and customer list ----
 $("flt").innerHTML+=STAT.map(s=>`<option>${s}</option>`).join("");
-let orders=[];
-const render=()=>{const fv=$("flt").value;const rk=o=>CLOSED.includes(o.status)?99:STAT.indexOf(o.status);const rows=orders.filter(o=>!fv||o.status===fv).sort((a,b)=>rk(a)-rk(b)||a.created-b.created);
+let orders=[],customers=[],aview="dash";
+const render=()=>{if(aview==="customers")return renderCust();if(aview==="dash")return renderDash();$("flt").hidden=false;
+ const fv=$("flt").value;const rk=o=>CLOSED.includes(o.status)?99:STAT.indexOf(o.status);const rows=orders.filter(o=>!fv||o.status===fv).sort((a,b)=>rk(a)-rk(b)||a.created-b.created);
  $("count").textContent=`${rows.length} order${rows.length===1?"":"s"}`;
- $("list").innerHTML=rows.length?rows.map(o=>`<div class="ord"><div class="top"><b>${esc(o.id)} · ${esc(o.fields?.Name)}</b><span class="tag">${esc(o.type)}</span><span>${esc(new Date(o.created).toLocaleString())}</span>
+ $("list").innerHTML=rows.length?rows.map(o=>`<div class="ord"><div class="top"><b>${esc(o.id)} · ${esc(o.fields?.Name)}</b><span class="tag">${esc(o.type)}</span>${o.customer_id?'<span class="tag">Account</span>':""}<span>${esc(new Date(o.created).toLocaleString())}</span>
   <select data-p="${esc(o.id)}" aria-label="Printer">${PR.map(p=>`<option ${p===(o.printer||PR[0])?"selected":""}>${p}</option>`).join("")}</select><select data-id="${esc(o.id)}" aria-label="Status">${STAT.map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select></div>
   <div class="pay" data-pay="${esc(o.id)}"><div><label>Quote ($)</label><input type="number" min="0" step="0.01" inputmode="decimal" data-k="quote" value="${esc(o.quote??"")}"></div><div><label>Stripe payment link</label><input type="url" placeholder="https://buy.stripe.com/…" data-k="pay_url" value="${esc(o.pay_url||"")}"></div><div><label>This link is for</label><select data-k="pay_note">${PAYNOTE.map(n=>`<option ${n===(o.pay_note||PAYNOTE[0])?"selected":""}>${n}</option>`).join("")}</select></div>
   <div class="acts"><button class="btn2" data-save="${esc(o.id)}">Save quote</button><button class="btn2" data-copy="${esc(custLink(o))}">Copy customer link</button><span class="msg"></span></div></div>
   ${(o.files||[]).map(p=>`<button class="tag" data-f="${esc(p)}">Download ${esc(p.split("/").pop())}</button> `).join("")}<dl>${Object.entries(o.fields||{}).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>`).join("")
   :`<p class="note">No orders yet. Submit a test order from the other tabs to see it here.</p>`};
+const renderCust=()=>{$("flt").hidden=true;$("count").textContent=`${customers.length} customer${customers.length===1?"":"s"}`;
+ const cnt={},spent={};for(const o of orders)if(o.customer_id){cnt[o.customer_id]=(cnt[o.customer_id]||0)+1;if(["Paid","Sliced","Printing","Ready","Done"].includes(o.status)&&o.quote)spent[o.customer_id]=(spent[o.customer_id]||0)+Number(o.quote)}
+ $("list").innerHTML=customers.length?`<div class="ctable" role="table"><div class="crow chead" role="row"><span>Name</span><span>Email</span><span>Phone</span><span>Joined</span><span>Orders</span><span>Paid</span></div>${customers.map(c=>`<div class="crow" role="row"><span>${esc(c.name)}</span><span><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></span><span>${esc(c.phone||"")}</span><span>${esc(new Date(c.created_at).toLocaleDateString())}</span><span>${cnt[c.id]||0}</span><span>${esc(money(spent[c.id]||0))}</span></div>`).join("")}</div><p><button class="btn2" id="csv">Download as spreadsheet (CSV)</button></p>`
+  :'<p class="note">No customer accounts yet. They appear here when customers sign up under My account.</p>';
+ if($("csv"))$("csv").onclick=()=>{const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;const txt=[["Name","Email","Phone","Joined","Orders","Paid"].join(","),...customers.map(c=>[c.name,c.email,c.phone,c.created_at,cnt[c.id]||0,(spent[c.id]||0).toFixed(2)].map(q).join(","))].join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv"}));a.download="iron-pine-customers.csv";a.click()}};
+// ---- shop dashboard: numbers from orders and customer accounts ----
+const PAIDST=["Paid","Sliced","Printing","Ready","Done"];
+const renderDash=()=>{$("flt").hidden=true;$("count").textContent="";
+ const DAY=864e5,now=Date.now(),live=orders.filter(o=>o.status!=="Declined");
+ const paidAmt=o=>!o.quote?0:PAIDST.includes(o.status)?Number(o.quote):o.status==="Deposit paid"?Number(o.quote)/2:0;
+ const quoted=live.filter(o=>o.quote!=null).reduce((a,o)=>a+Number(o.quote),0);
+ const paid=orders.reduce((a,o)=>a+paidAmt(o),0);
+ const paidOrders=orders.filter(o=>PAIDST.includes(o.status)&&o.quote);
+ const aov=paidOrders.length?paidOrders.reduce((a,o)=>a+Number(o.quote),0)/paidOrders.length:null;
+ const sent=orders.filter(o=>o.quote!=null).length,won=orders.filter(o=>o.quote!=null&&(PAIDST.includes(o.status)||o.status==="Deposit paid")).length;
+ const in30=t=>now-t<30*DAY;
+ const newCust=customers.filter(c=>in30(Date.parse(c.created_at))).length;
+ const ord30=orders.filter(o=>in30(o.created)).length;
+ const waiting=orders.filter(o=>["Paid","Sliced"].includes(o.status)).length;
+ const toQuote=orders.filter(o=>o.status==="New").length;
+ const tile=(k,v,sub)=>`<div class="tile"><div class="tk">${k}</div><div class="tv">${v}</div>${sub?`<div class="ts">${sub}</div>`:""}</div>`;
+ const bars=(title,rows)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="panel"><h3>${title}</h3>${rows.map(([k,v,t])=>`<div class="bar" title="${esc(k)}: ${esc(t??v)}"><span class="bk">${esc(k)}</span><span class="bt"><span class="bf" style="width:${v?Math.max(2,v/mx*100):0}%"></span></span><span class="bv">${esc(t??v)}</span></div>`).join("")}</div>`};
+ const typeN=t=>orders.filter(o=>o.type===t).length;
+ const typeRev=t=>orders.filter(o=>o.type===t).reduce((a,o)=>a+paidAmt(o),0);
+ $("list").innerHTML=`<div class="tiles">
+  ${tile("Revenue paid",money(paid),"Deposits count as half the quote")}
+  ${tile("Quoted total",money(quoted),"All open and paid quotes")}
+  ${tile("Average paid order",aov==null?"–":money(aov),`${paidOrders.length} paid order${paidOrders.length===1?"":"s"}`)}
+  ${tile("Quotes accepted",sent?Math.round(won/sent*100)+"%":"–",`${won} of ${sent} quotes paid`)}
+  ${tile("Orders, last 30 days",ord30,`${orders.length} all time`)}
+  ${tile("Customers",customers.length,`${newCust} new in the last 30 days`)}
+  ${tile("Need a quote",toQuote,"Status New")}
+  ${tile("Paid, waiting to print",waiting,"Paid or Sliced")}
+ </div>
+ <div class="two">${bars("Orders by status",STAT.map(s=>[s,orders.filter(o=>o.status===s).length]))}
+ ${bars("Print vs. modeling",[["Print orders",typeN("Print")],["Modeling orders",typeN("Modeling")],["Print revenue",typeRev("Print"),money(typeRev("Print"))],["Modeling revenue",typeRev("Modeling"),money(typeRev("Modeling"))]].slice(0,2))}
+ ${bars("Paid revenue by type",[["Print",typeRev("Print"),money(typeRev("Print"))],["Modeling",typeRev("Modeling"),money(typeRev("Modeling"))]])}
+ ${bars("New orders by week",[3,2,1,0].map(w=>{const a=now-(w+1)*7*DAY,b=now-w*7*DAY;return [w?`${w} week${w>1?"s":""} ago`:"This week",orders.filter(o=>o.created>=a&&o.created<b).length]}))}</div>
+ <p class="note">Revenue counts an order as paid once you set it to Paid (or later). Check Stripe for the exact amounts after fees.</p>`};
 $("flt").onchange=render;
+const AV=[["av-d","dash"],["av-o","orders"],["av-c","customers"]];
+for(const [b,v] of AV)$(b).onclick=()=>{aview=v;for(const [b2,v2] of AV)$(b2).setAttribute("aria-pressed",v2===v);render()};
 $("list").addEventListener("change",async e=>{const s=e.target;const id=s.dataset.id||s.dataset.p;if(!id)return;
  try{const r=await db.from("orders").update(s.dataset.id?{status:s.value}:{printer:s.value}).eq("id",id);if(r.error)throw r.error}catch(x){s.closest(".ord").querySelector(".tag").textContent="Couldn't save"}});
-
 $("list").addEventListener("click",async e=>{
  const sv=e.target.closest("[data-save]"),cp=e.target.closest("[data-copy]");
  if(sv){const box=sv.closest(".pay"),msg=box.querySelector(".msg"),g=k=>box.querySelector(`[data-k=${k}]`).value.trim();
@@ -192,34 +305,29 @@ $("list").addEventListener("click",async e=>{
   const r=await db.from("orders").update({quote:q===""?null:Number(q),pay_url:u||null,pay_note:g("pay_note")}).eq("id",sv.dataset.save);msg.textContent=r.error?"Couldn't save":"Saved";return}
  if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);cp.nextElementSibling.textContent="Link copied"}catch(x){prompt("Customer link:",cp.dataset.copy)}return}
  const b=e.target.closest("[data-f]");if(!b)return;const r=await db.storage.from("uploads").createSignedUrl(b.dataset.f,600,{download:true});if(r.data)location.href=r.data.signedUrl});
-try{db=window.supabase.createClient(SUPA_URL,SUPA_KEY)}catch(x){db=null}
-const qs=new URLSearchParams(location.search);
+const load=async()=>{const r=await db.from("orders").select("*");if(r.error){$("list").innerHTML='<p class="note">Could not load orders.</p>';return}orders=r.data;
+ const c=await db.from("customers").select("*").order("created_at",{ascending:false});customers=(c.data||[]).filter(x=>x.id!==me?.id);render()};
+const login=()=>{$("list").innerHTML=`<form id="lg" class="acctf"><div><label for="lg-e">Shop email</label><input id="lg-e" type="email" autocomplete="username"></div><div><label for="lg-p">Password</label><input id="lg-p" type="password" autocomplete="current-password"></div><p class="err" id="lg-err"></p><button class="btn">Log in</button></form>`;
+ $("lg").onsubmit=async e=>{e.preventDefault();const r=await db.auth.signInWithPassword({email:$("lg-e").value.trim(),password:$("lg-p").value});if(r.error){$("lg-err").textContent="Wrong email or password.";return}await refreshAuth();start()}};
+let live=null;
+const start=async()=>{if(!db){$("list").innerHTML='<p class="note">The shop database isn\'t connected yet.</p>';return}
+ if(!me)return login();
+ if(!isAdmin){$("list").innerHTML='<p class="note">This login is a customer account, not the shop account.</p>';return}
+ await load();
+ if(!live)live=db.channel("q").on("postgres_changes",{event:"*",schema:"public",table:"orders"},load).subscribe()};
+
+// ---- page start ----
 if(qs.get("order")){
  document.querySelector(".tabs").hidden=true;$("v-form").hidden=true;$("v-status").hidden=false;
  (async()=>{const box=$("v-status");let o=null;
   try{const r=await db.rpc("order_status",{p_id:qs.get("order"),p_token:qs.get("k")||""});if(r.error)throw r.error;o=r.data&&r.data[0]}catch(x){}
-  if(!o){box.innerHTML='<p class="note">We couldn\'t find that order. Check the link in your email, or contact us.</p>';return}
-  const pos=o.queue_pos;
-  const line=pos?`<p class="amt">You're #${Number(pos)} in line</p><p>${pos==1?"Your job is next on the printer.":`${Number(pos)-1} paid job${pos==2?"":"s"} ahead of yours.`}</p>`:"";
-  const payable=okUrl(o.pay_url)&&["Quote sent","Deposit paid"].includes(o.status);
-  const msg={"New":"We're reviewing your order and will send a quote soon.","Quote sent":"Your quote is ready. Work starts once it's paid.","Deposit paid":"Deposit received, thank you. Modeling is underway.","Paid":"Payment received, thank you. Your job is in the print line.","Sliced":"Paid. Your job is being prepared for printing.","Printing":"Paid. Your part is printing now.","Ready":"Your order is ready for pickup or shipping.","Done":"This order is complete. Thanks for choosing Iron Pine!","Declined":"We weren't able to take this order. Check your email for details."}[o.status]||"";
-  box.innerHTML=`<p>Order <b>${esc(o.id)}</b> · ${esc(o.type)}</p><p class="big">${esc(o.status)}</p><p>${esc(msg)}</p>`+line+
-   (o.quote!=null?`<p class="amt">${esc(money(o.quote))}</p><p>Quoted total${o.pay_note&&o.pay_note!=="Full payment"&&payable?` · this payment: <b>${esc(o.pay_note)}</b>`:""}</p>`:"")+
-   (payable?`<a class="btn" href="${esc(o.pay_url)}" rel="noopener">Pay now</a><p class="note" style="margin-top:14px">Secure checkout by Stripe. After you pay, we'll mark your order Paid and start work.</p>`:"");
+  box.innerHTML=o?orderCard(o,true):'<p class="note">We couldn\'t find that order. Check the link in your email, or contact us.</p>';
  })();
-}
-const load=async()=>{const r=await db.from("orders").select("*");if(r.error){$("list").innerHTML='<p class="note">Could not load orders.</p>';return}orders=r.data;render()};
-const login=()=>{$("list").innerHTML=`<form id="lg" class="full"><div><label for="lg-e">Shop email</label><input id="lg-e" type="email" autocomplete="username"></div><div><label for="lg-p">Password</label><input id="lg-p" type="password" autocomplete="current-password"></div><div class="full"><p class="err" id="lg-err"></p><button class="btn">Log in</button></div></form>`;
- $("lg").onsubmit=async e=>{e.preventDefault();const r=await db.auth.signInWithPassword({email:$("lg-e").value,password:$("lg-p").value});if(r.error)$("lg-err").textContent="Wrong email or password.";else start()}};
-let live=null;
-const start=async()=>{const {data}=await db.auth.getSession();if(!data.session)return login();await load();
- if(!live)live=db.channel("q").on("postgres_changes",{event:"*",schema:"public",table:"orders"},load).subscribe()};
-$("t-admin").addEventListener("click",start);
-// The shop tab is hidden from customers. Torey opens ironpine3d.com/?shop to log in; once logged in it stays visible on this device.
-if(!qs.get("order")){
- const shopLink=qs.has("shop");
- if(shopLink){$("t-admin").hidden=false;show("admin");start()}
- else if(db)db.auth.getSession().then(({data})=>{if(data&&data.session)$("t-admin").hidden=false});
+}else{
+ // The shop tab stays hidden from customers. Torey logs in at ironpine3d.com/?shop; after that it shows whenever the shop account is logged in.
+ if(db)db.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY"){recovery=true;setTimeout(()=>show("acct"),0)}});
+ show(qs.has("shop")?"admin":qs.has("acct")?"acct":"print");
+ refreshAuth().then(()=>{if(mode==="acct"||mode==="admin")show(mode);else if(profile)show(mode)});
 }
 }
 </script>
