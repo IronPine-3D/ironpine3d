@@ -113,7 +113,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 
  <section id="v-done" class="done" hidden>
   <h2>Order received</h2>
-  <p>Your order number is <b id="oid"></b>. We'll reply with a written quote within 1 business day. Questions? Email <a href="mailto:Torey.Surething@ironpine3d.com">Torey.Surething@ironpine3d.com</a>.</p>
+  <p>Your order number is <b id="oid"></b>. We'll reply with a written quote within 1 business day. Questions? Email <a href="mailto:orders@ironpine3d.com">orders@ironpine3d.com</a>.</p>
   <p>Save this link. It shows your quote and has the <b>Pay now</b> button once your quote is ready:<br><a id="olink" href="#"></a></p>
   <p id="acctnote" hidden>You can also see this order any time under <b>My orders</b>.</p>
   <button class="btn" id="again" type="button">Place another order</button>
@@ -132,7 +132,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div id="list"><p class="note">Loading orders…</p></div>
  </section>
 </div></main>
-<footer><div class="w">Questions about an order or a quote? Email <a href="mailto:Torey.Surething@ironpine3d.com">Torey.Surething@ironpine3d.com</a></div></footer>
+<footer><div class="w">Questions about an order or a quote? Email <a href="mailto:orders@ironpine3d.com">orders@ironpine3d.com</a></div></footer>
 
 <script>
 // Paste your Supabase project URL and anon (public) key here
@@ -323,7 +323,7 @@ if(qs.get("order")){
  document.querySelector(".tabs").hidden=true;$("v-form").hidden=true;$("v-status").hidden=false;
  (async()=>{const box=$("v-status");let o=null;
   try{const r=await db.rpc("order_status",{p_id:qs.get("order"),p_token:qs.get("k")||""});if(r.error)throw r.error;o=r.data&&r.data[0]}catch(x){}
-  box.innerHTML=o?orderCard(o,true):'<p class="note">We couldn\'t find that order. Check the link in your email, or email us at <a href="mailto:Torey.Surething@ironpine3d.com">Torey.Surething@ironpine3d.com</a>.</p>';
+  box.innerHTML=o?orderCard(o,true):'<p class="note">We couldn\'t find that order. Check the link in your email, or email us at <a href="mailto:orders@ironpine3d.com">orders@ironpine3d.com</a>.</p>';
  })();
 }else{
  // The shop tab stays hidden from customers. Torey logs in at ironpine3d.com/?shop; after that it shows whenever the shop account is logged in.
