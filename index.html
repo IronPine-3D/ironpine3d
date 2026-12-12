@@ -25,6 +25,20 @@ main{padding:20px max(4vw,16px) 48px}
 .note{background:var(--panel);border-radius:10px;padding:12px 14px;font-size:15px;color:var(--soft);margin-bottom:18px}
 .note b{color:var(--ink)}
 .tbd{border-bottom:2px dashed var(--acc)}
+.home-link{display:block;color:inherit;border-radius:6px}
+.hero{padding:8px 0 18px}.hero h1{font-size:clamp(26px,4.5vw,38px);line-height:1.15;margin:6px 0 10px;text-wrap:balance}.hero p{font-size:18px;color:var(--soft);margin:0;max-width:40em}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:8px 0 26px}
+@media(max-width:640px){.choices{grid-template-columns:minmax(0,1fr)}}
+.choice{display:grid;gap:6px;align-content:start;padding:22px;border:2px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;background:var(--bg);transition:border-color .15s,transform .15s}
+.choice:hover{border-color:var(--acc);transform:translateY(-2px)}.choice:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.choice b{font-size:24px}.choice span{color:var(--soft)}.choice .cprice{color:var(--ink);font-weight:600;font-size:15px}
+.choice .ci{width:44px;height:44px;border-radius:10px;background:var(--pine);color:#fff;display:grid;place-items:center;font-size:22px}
+.choice .cgo{margin-top:8px;display:inline-flex;align-items:center;justify-content:center;min-height:48px;border-radius:8px;background:var(--acc);color:#fff;font-weight:700;font-size:17px}
+.steps{list-style:none;padding:0;margin:0 0 22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;counter-reset:st}
+@media(max-width:700px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.steps li{background:var(--panel);border-radius:10px;padding:12px 14px;display:grid;gap:2px;counter-increment:st}
+.steps li b::before{content:counter(st) ". ";color:var(--acc)}.steps li span{color:var(--soft);font-size:15px}
+.homeacct{font-size:17px}.small{font-size:14px}
 footer{border-top:1px solid var(--line);padding:18px max(4vw,16px) 28px;color:var(--soft);font-size:15px}footer a{color:inherit;font-weight:600;overflow-wrap:anywhere}
 form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
 .full{grid-column:1/-1}
@@ -92,13 +106,24 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 </head>
 <body>
 <header><div class="w">
- <svg class="lockup" viewBox="0 0 420 100" role="img" aria-label="Iron Pine 3D Printing and Modeling"><g fill="#fff">
+ <a href="/" class="home-link" aria-label="Iron Pine home"><svg class="lockup" viewBox="0 0 420 100" role="img" aria-label="Iron Pine 3D Printing and Modeling"><g fill="#fff">
  <rect x="42" y="10" width="16" height="9" rx="2"/><rect x="35" y="23" width="30" height="9" rx="2"/><rect x="28" y="36" width="44" height="9" rx="2"/><rect x="21" y="49" width="58" height="9" rx="2"/><rect x="14" y="62" width="72" height="9" rx="2"/><rect x="44" y="75" width="12" height="15" rx="1.5"/>
  <text x="102" y="60" font-family="Arial Black, Helvetica, Arial, sans-serif" font-weight="900" font-size="44" letter-spacing="1">IRON PINE</text>
- <text x="104" y="84" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="14.5" letter-spacing="3.2" fill="#b9d3c3">3D PRINTING &amp; MODELING</text></g></svg>
+ <text x="104" y="84" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="14.5" letter-spacing="3.2" fill="#b9d3c3">3D PRINTING &amp; MODELING</text></g></svg></a>
  <div class="tag2"><b>Built layer by layer.</b><span>Custom parts · New Hampshire · Original designs only</span></div>
 </div></header>
 <main><div class="w">
+ <section id="v-home" hidden>
+  <div class="hero"><h1>Custom 3D parts, printed and designed in New Hampshire.</h1>
+   <p>Send a file and get a written quote within 1 business day. Pay online, and track your job until it's ready.</p></div>
+  <div class="choices">
+   <a class="choice" href="?print"><span class="ci" aria-hidden="true">▤</span><b>Order a print</b><span>Have an STL, 3MF or STEP file? We print it on Bambu Lab H2S and H2D printers.</span><span class="cprice">15% off launch pricing · $10 minimum</span><span class="cgo">Start a print order →</span></a>
+   <a class="choice" href="?model"><span class="ci" aria-hidden="true">✎</span><b>Request modeling</b><span>Need a part designed? Send measurements, a sketch or photos, and we'll model it in SketchUp.</span><span class="cprice">From $35/hour · packages from $40</span><span class="cgo">Request a design →</span></a>
+  </div>
+  <ol class="steps"><li><b>Order</b><span>Send your file or idea with the details.</span></li><li><b>Quote</b><span>Get a price within 1 business day.</span></li><li><b>Pay</b><span>Pay securely online with Stripe.</span></li><li><b>Track</b><span>See your place in line until it's ready.</span></li></ol>
+  <p class="homeacct">Ordered before? <a href="?acct">Log in to My account</a> to see your orders. New here? <a href="?acct">Create a free account</a>.</p>
+  <p class="soft small">Original designs only: we don't print copies of branded or copyrighted products.</p>
+ </section>
  <div class="tabs" role="tablist">
   <button role="tab" id="t-print" aria-selected="true">Order a print</button>
   <button role="tab" id="t-model" aria-selected="false">Request modeling</button>
@@ -183,6 +208,7 @@ try{db=window.supabase.createClient(SUPA_URL,SUPA_KEY)}catch(x){db=null}
 const qs=new URLSearchParams(location.search);
 const TABS=["print","model","acct","admin"];
 const show=m=>{mode=m;for(const t of TABS)$("t-"+t).setAttribute("aria-selected",t===m);
+ $("v-home").hidden=m!=="home";document.querySelector(".tabs").hidden=m==="home";if(m==="home"){for(const v of ["v-form","v-done","v-acct","v-admin"])$(v).hidden=true;return}
  $("v-admin").hidden=m!=="admin";$("v-acct").hidden=m!=="acct";$("v-done").hidden=true;$("v-form").hidden=m==="admin"||m==="acct";
  if(m==="print"||m==="model"){$("intro").innerHTML=FORMS[m].intro+(me&&!isAdmin?"":` <b>Tip:</b> <a href="?acct">create a free account</a> to track all your orders in one place.`);$("f").innerHTML=FORMS[m].html;
   if(profile){for(const [id,v] of [["name",profile.name],["email",profile.email],["phone",profile.phone]])if(v&&$(id))$(id).value=v}}
@@ -328,7 +354,7 @@ if(qs.get("order")){
 }else{
  // The shop tab stays hidden from customers. Torey logs in at ironpine3d.com/?shop; after that it shows whenever the shop account is logged in.
  if(db)db.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY"){recovery=true;setTimeout(()=>show("acct"),0)}});
- show(qs.has("shop")?"admin":qs.has("acct")?"acct":"print");
+ show(qs.has("shop")?"admin":qs.has("acct")?"acct":qs.has("print")?"print":qs.has("model")?"model":"home");
  refreshAuth().then(()=>{if(mode==="acct"||mode==="admin")show(mode);else if(profile)show(mode)});
 }
 }
