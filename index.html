@@ -82,7 +82,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
  <div class="tabs" role="tablist">
   <button role="tab" id="t-print" aria-selected="true">Order a print</button>
   <button role="tab" id="t-model" aria-selected="false">Request modeling</button>
-  <button role="tab" id="t-admin" aria-selected="false">Print queue (shop)</button>
+  <button role="tab" id="t-admin" aria-selected="false" hidden>Print queue (shop)</button>
  </div>
 
  <section id="v-form">
@@ -199,9 +199,11 @@ if(qs.get("order")){
  (async()=>{const box=$("v-status");let o=null;
   try{const r=await db.rpc("order_status",{p_id:qs.get("order"),p_token:qs.get("k")||""});if(r.error)throw r.error;o=r.data&&r.data[0]}catch(x){}
   if(!o){box.innerHTML='<p class="note">We couldn\'t find that order. Check the link in your email, or contact us.</p>';return}
+  const pos=o.queue_pos;
+  const line=pos?`<p class="amt">You're #${Number(pos)} in line</p><p>${pos==1?"Your job is next on the printer.":`${Number(pos)-1} paid job${pos==2?"":"s"} ahead of yours.`}</p>`:"";
   const payable=okUrl(o.pay_url)&&["Quote sent","Deposit paid"].includes(o.status);
-  const msg={"New":"We're reviewing your order and will send a quote soon.","Quote sent":"Your quote is ready. Work starts once it's paid.","Deposit paid":"Deposit received, thank you. Modeling is underway.","Paid":"Payment received, thank you. Your job is in the print queue.","Sliced":"Paid. Your job is being prepared for printing.","Printing":"Paid. Your part is printing now.","Ready":"Your order is ready for pickup or shipping.","Done":"This order is complete. Thanks for choosing Iron Pine!","Declined":"We weren't able to take this order. Check your email for details."}[o.status]||"";
-  box.innerHTML=`<p>Order <b>${esc(o.id)}</b> · ${esc(o.type)}</p><p class="big">${esc(o.status)}</p><p>${esc(msg)}</p>`+
+  const msg={"New":"We're reviewing your order and will send a quote soon.","Quote sent":"Your quote is ready. Work starts once it's paid.","Deposit paid":"Deposit received, thank you. Modeling is underway.","Paid":"Payment received, thank you. Your job is in the print line.","Sliced":"Paid. Your job is being prepared for printing.","Printing":"Paid. Your part is printing now.","Ready":"Your order is ready for pickup or shipping.","Done":"This order is complete. Thanks for choosing Iron Pine!","Declined":"We weren't able to take this order. Check your email for details."}[o.status]||"";
+  box.innerHTML=`<p>Order <b>${esc(o.id)}</b> · ${esc(o.type)}</p><p class="big">${esc(o.status)}</p><p>${esc(msg)}</p>`+line+
    (o.quote!=null?`<p class="amt">${esc(money(o.quote))}</p><p>Quoted total${o.pay_note&&o.pay_note!=="Full payment"&&payable?` · this payment: <b>${esc(o.pay_note)}</b>`:""}</p>`:"")+
    (payable?`<a class="btn" href="${esc(o.pay_url)}" rel="noopener">Pay now</a><p class="note" style="margin-top:14px">Secure checkout by Stripe. After you pay, we'll mark your order Paid and start work.</p>`:"");
  })();
@@ -213,6 +215,12 @@ let live=null;
 const start=async()=>{const {data}=await db.auth.getSession();if(!data.session)return login();await load();
  if(!live)live=db.channel("q").on("postgres_changes",{event:"*",schema:"public",table:"orders"},load).subscribe()};
 $("t-admin").addEventListener("click",start);
+// The shop tab is hidden from customers. Torey opens ironpine3d.com/?shop to log in; once logged in it stays visible on this device.
+if(!qs.get("order")){
+ const shopLink=qs.has("shop");
+ if(shopLink){$("t-admin").hidden=false;show("admin");start()}
+ else if(db)db.auth.getSession().then(({data})=>{if(data&&data.session)$("t-admin").hidden=false});
+}
 }
 </script>
 </body>

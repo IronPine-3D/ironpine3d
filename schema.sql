@@ -30,10 +30,17 @@ drop policy if exists "shop updates" on public.orders;
 create policy "shop updates" on public.orders for update to authenticated using (true);
 
 -- Customer order page: returns only status and payment info, and only with the secret link
-create or replace function public.order_status(p_id text, p_token text)
-returns table (id text, type text, status text, quote numeric, pay_url text, pay_note text)
+-- queue_pos: place in the print line for paid jobs waiting to print (Paid or Sliced).
+-- Counts only how many paid jobs were ordered earlier; never returns other orders' details.
+drop function if exists public.order_status(text, text);
+create function public.order_status(p_id text, p_token text)
+returns table (id text, type text, status text, quote numeric, pay_url text, pay_note text, queue_pos int)
 language sql stable security definer set search_path = public as $$
-  select o.id, o.type, o.status, o.quote, o.pay_url, o.pay_note
+  select o.id, o.type, o.status, o.quote, o.pay_url, o.pay_note,
+    case when o.status in ('Paid','Sliced') then
+      (select count(*)::int + 1 from public.orders x
+        where x.status in ('Paid','Sliced','Printing') and x.created < o.created)
+    end
   from public.orders o
   where o.id = p_id and o.token is not null and o.token = p_token;
 $$;
