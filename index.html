@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Iron Pine orders</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <meta name="claude:search" content="An order app for a small custom 3D printing and 3D part modeling shop. Customers place a print order or a modeling request with every detail needed for a quote, and the shop owner sees incoming orders in a list and works them as a print queue, assigning a printer and moving each through statuses from new to done. Plain, practical form layout in pine green and iron grey with an orange button.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#101513);--ink:light-dark(#18201c,#e8eee9);--soft:light-dark(#56625b,#a3b1a9);--line:light-dark(#d5dcd8,#2e3a33);--panel:light-dark(#f2f5f3,#18201b);--pine:#1F3D2B;--acc:#e0501f}
@@ -136,7 +136,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 
 <script>
 // Paste your Supabase project URL and anon (public) key here
-const SUPA_URL="PASTE_PROJECT_URL",SUPA_KEY="PASTE_ANON_KEY";
+const SUPA_URL="PASTE_PROJECT_URL",SUPA_KEY="sb_publishable_VW7AlQbJ6_jHaAYYCglLXA_vfNH1kAs";
 {
 const STAT=["New","Quote sent","Deposit paid","Paid","Sliced","Printing","Ready","Done","Declined"];const CLOSED=["Done","Declined"];const PAYNOTE=["Full payment","50% deposit","Remaining balance"];const PR=["No printer yet","H2S","H2D"];
 const PKG=[
