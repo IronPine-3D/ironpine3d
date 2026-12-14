@@ -117,12 +117,12 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <main><div class="w">
  <section id="v-home" hidden>
   <div class="hero"><h1>Custom 3D parts, printed and designed in New Hampshire.</h1>
-   <p>Send a file and get a written quote within 1 business day. Pay online, and track your job until it's ready.</p></div>
+   <p>Send a file and get a written quote within 1 business day, then track your job until it's ready.</p></div>
   <div class="choices">
    <a class="choice" href="?print"><span class="ci" aria-hidden="true">▤</span><b>Order a print</b><span>Have an STL, 3MF or STEP file? We print it on Bambu Lab H2S and H2D printers.</span><span class="cprice">15% off launch pricing · $10 minimum</span><span class="cgo">Start a print order →</span></a>
    <a class="choice" href="?model"><span class="ci" aria-hidden="true">✎</span><b>Request modeling</b><span>Need a part designed? Send measurements, a sketch or photos, and we'll model it in SketchUp.</span><span class="cprice">From $35/hour · packages from $40</span><span class="cgo">Request a design →</span></a>
   </div>
-  <ol class="steps"><li><b>Order</b><span>Send your file or idea with the details.</span></li><li><b>Quote</b><span>Get a price within 1 business day.</span></li><li><b>Pay</b><span>Pay securely online with Stripe.</span></li><li><b>Track</b><span>See your place in line until it's ready.</span></li></ol>
+  <ol class="steps"><li><b>Order</b><span>Send your file or idea with the details.</span></li><li><b>Quote</b><span>Get a price within 1 business day.</span></li><li><b>Pay</b><span>Accept your quote and pay us directly.</span></li><li><b>Track</b><span>See your place in line until it's ready.</span></li></ol>
   <p class="homeacct">Ordered before? <a href="?acct">Log in to My account</a> to see your orders. New here? <a href="?acct">Create a free account</a>.</p>
   <p class="soft small">Original designs only: we don't print copies of branded or copyrighted products.</p>
  </section>
@@ -141,7 +141,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
  <section id="v-done" class="done" hidden>
   <h2>Order received</h2>
   <p>Your order number is <b id="oid"></b>. We'll reply with a written quote within 1 business day. Questions? Email <a href="mailto:orders@ironpine3d.com">orders@ironpine3d.com</a>.</p>
-  <p>Save this link. It shows your quote and has the <b>Pay now</b> button once your quote is ready:<br><a id="olink" href="#"></a></p>
+  <p>Save this link. It shows your quote and where your order is in line:<br><a id="olink" href="#"></a></p>
   <p id="acctnote" hidden>You can also see this order any time under <b>My orders</b>.</p>
   <button class="btn" id="again" type="button">Place another order</button>
  </section>
@@ -151,7 +151,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
  <section id="v-status" class="st" hidden><p class="note">Loading your order…</p></section>
 
  <section id="v-admin" hidden>
-  <p class="note"><b>Your work queue.</b> Open jobs come first, oldest at the top. To quote: enter the price, paste your Stripe payment link, Save, then send the customer their order link and set the status to Quote sent. <b>Only print after the status is Paid</b> (check Stripe first). For each print: open the file link in Bambu Studio, slice it, send it to the H2S or H2D, then move the status along.</p><div class="filters">
+  <p class="note"><b>Your work queue.</b> Open jobs come first, oldest at the top. To quote: enter the price, Save, then send the customer their order link and set the status to Quote sent. <b>Only print after the status is Paid</b> (mark it Paid once you've received payment). For each print: open the file link in Bambu Studio, slice it, send it to the H2S or H2D, then move the status along.</p><div class="filters">
    <button class="btn2" id="av-d" aria-pressed="true">Dashboard</button><button class="btn2" id="av-o" aria-pressed="false">Print queue</button><button class="btn2" id="av-c" aria-pressed="false">Customers</button>
    <select id="flt" aria-label="Filter by status"><option value="">All statuses</option></select>
    <span id="count" class="note" style="margin:0;padding:10px 12px"></span>
@@ -165,7 +165,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 // Paste your Supabase project URL and anon (public) key here
 const SUPA_URL="https://ohxsvaltqfeabewbmxfx.supabase.co",SUPA_KEY="sb_publishable_VW7AlQbJ6_jHaAYYCglLXA_vfNH1kAs";
 {
-const STAT=["New","Quote sent","Deposit paid","Paid","Sliced","Printing","Ready","Done","Declined"];const CLOSED=["Done","Declined"];const PAYNOTE=["Full payment","50% deposit","Remaining balance"];const PR=["No printer yet","H2S","H2D"];
+const STAT=["New","Quote sent","Deposit paid","Paid","Sliced","Printing","Ready","Done","Declined"];const CLOSED=["Done","Declined"];const PR=["No printer yet","H2S","H2D"];
 const PKG=[
  ["Simple part","One part from clear measurements, 1–3 hrs, 2 revision rounds","$40–$100"],
  ["Multi-part assembly","2–6 fitting parts, 4–12 hrs, 2 rounds + 1 fit test print","$140–$420"],
@@ -198,12 +198,11 @@ const custLink=o=>location.origin+location.pathname+"?order="+encodeURIComponent
 const money=v=>v==null||v===""?"":"$"+Number(v).toFixed(2);
 const okUrl=u=>/^https:\/\/\S+$/i.test(u||"");
 const MSG={"New":"We're reviewing your order and will send a quote soon.","Quote sent":"Your quote is ready. Work starts once it's paid.","Deposit paid":"Deposit received, thank you. Modeling is underway.","Paid":"Payment received, thank you. Your job is in the print line.","Sliced":"Paid. Your job is being prepared for printing.","Printing":"Paid. Your part is printing now.","Ready":"Your order is ready for pickup or shipping.","Done":"This order is complete. Thanks for choosing Iron Pine!","Declined":"We weren't able to take this order. Check your email for details."};
-// Customer-facing summary of one order: status, place in line, quote, Pay now
-const orderCard=(o,full)=>{const pos=o.queue_pos;const payable=okUrl(o.pay_url)&&["Quote sent","Deposit paid"].includes(o.status);
+// Customer-facing summary of one order: status, place in line, quote
+const orderCard=(o,full)=>{const pos=o.queue_pos;
  const line=pos?`<p class="${full?"amt":"big"}">You're #${Number(pos)} in line</p><p>${pos==1?"Your job is next on the printer.":`${Number(pos)-1} paid job${pos==2?"":"s"} ahead of yours.`}</p>`:"";
  return `<p>Order <b>${esc(o.id)}</b> · ${esc(o.type)}${o.created?" · "+esc(new Date(Number(o.created)).toLocaleDateString()):""}</p><p class="big">${esc(o.status)}</p><p>${esc(MSG[o.status]||"")}</p>`+line+
-  (o.quote!=null?`<p class="${full?"amt":"big"}">${esc(money(o.quote))}</p><p>Quoted total${o.pay_note&&o.pay_note!=="Full payment"&&payable?` · this payment: <b>${esc(o.pay_note)}</b>`:""}</p>`:"")+
-  (payable?`<a class="btn" href="${esc(o.pay_url)}" rel="noopener">Pay now</a>${full?'<p class="note" style="margin-top:14px">Secure checkout by Stripe. After you pay, we\'ll mark your order Paid and start work.</p>':""}`:"")};
+  (o.quote!=null?`<p class="${full?"amt":"big"}">${esc(money(o.quote))}</p><p>Quoted total</p>`:"")};
 
 let mode="print",db=null,me=null,isAdmin=false,profile=null,recovery=false;
 try{db=window.supabase.createClient(SUPA_URL,SUPA_KEY)}catch(x){db=null}
@@ -279,7 +278,7 @@ const render=()=>{if(aview==="customers")return renderCust();if(aview==="dash")r
  $("count").textContent=`${rows.length} order${rows.length===1?"":"s"}`;
  $("list").innerHTML=rows.length?rows.map(o=>`<div class="ord"><div class="top"><b>${esc(o.id)} · ${esc(o.fields?.Name)}</b><span class="tag">${esc(o.type)}</span>${o.customer_id?'<span class="tag">Account</span>':""}<span>${esc(new Date(o.created).toLocaleString())}</span>
   <select data-p="${esc(o.id)}" aria-label="Printer">${PR.map(p=>`<option ${p===(o.printer||PR[0])?"selected":""}>${p}</option>`).join("")}</select><select data-id="${esc(o.id)}" aria-label="Status">${STAT.map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select></div>
-  <div class="pay" data-pay="${esc(o.id)}"><div><label>Quote ($)</label><input type="number" min="0" step="0.01" inputmode="decimal" data-k="quote" value="${esc(o.quote??"")}"></div><div><label>Stripe payment link</label><input type="url" placeholder="https://buy.stripe.com/…" data-k="pay_url" value="${esc(o.pay_url||"")}"></div><div><label>This link is for</label><select data-k="pay_note">${PAYNOTE.map(n=>`<option ${n===(o.pay_note||PAYNOTE[0])?"selected":""}>${n}</option>`).join("")}</select></div>
+  <div class="pay" data-pay="${esc(o.id)}"><div><label>Quote ($)</label><input type="number" min="0" step="0.01" inputmode="decimal" data-k="quote" value="${esc(o.quote??"")}"></div>
   <div class="acts"><button class="btn2" data-save="${esc(o.id)}">Save quote</button><button class="btn2" data-copy="${esc(custLink(o))}">Copy customer link</button><span class="msg"></span></div></div>
   ${(o.files||[]).map(p=>`<button class="tag" data-f="${esc(p)}">Download ${esc(p.split("/").pop())}</button> `).join("")}<dl>${Object.entries(o.fields||{}).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>`).join("")
   :`<p class="note">No orders yet. Submit a test order from the other tabs to see it here.</p>`};
@@ -322,7 +321,7 @@ const renderDash=()=>{$("flt").hidden=true;$("count").textContent="";
  ${bars("Print vs. modeling",[["Print orders",typeN("Print")],["Modeling orders",typeN("Modeling")],["Print revenue",typeRev("Print"),money(typeRev("Print"))],["Modeling revenue",typeRev("Modeling"),money(typeRev("Modeling"))]].slice(0,2))}
  ${bars("Paid revenue by type",[["Print",typeRev("Print"),money(typeRev("Print"))],["Modeling",typeRev("Modeling"),money(typeRev("Modeling"))]])}
  ${bars("New orders by week",[3,2,1,0].map(w=>{const a=now-(w+1)*7*DAY,b=now-w*7*DAY;return [w?`${w} week${w>1?"s":""} ago`:"This week",orders.filter(o=>o.created>=a&&o.created<b).length]}))}</div>
- <p class="note">Revenue counts an order as paid once you set it to Paid (or later). Check Stripe for the exact amounts after fees.</p>`};
+ <p class="note">Revenue counts an order as paid once you set it to Paid (or later).</p>`};
 $("flt").onchange=render;
 const AV=[["av-d","dash"],["av-o","orders"],["av-c","customers"]];
 for(const [b,v] of AV)$(b).onclick=()=>{aview=v;for(const [b2,v2] of AV)$(b2).setAttribute("aria-pressed",v2===v);render()};
@@ -331,8 +330,8 @@ $("list").addEventListener("change",async e=>{const s=e.target;const id=s.datase
 $("list").addEventListener("click",async e=>{
  const sv=e.target.closest("[data-save]"),cp=e.target.closest("[data-copy]");
  if(sv){const box=sv.closest(".pay"),msg=box.querySelector(".msg"),g=k=>box.querySelector(`[data-k=${k}]`).value.trim();
-  const q=g("quote"),u=g("pay_url");if(u&&!okUrl(u)){msg.textContent="The payment link must start with https://";return}
-  const r=await db.from("orders").update({quote:q===""?null:Number(q),pay_url:u||null,pay_note:g("pay_note")}).eq("id",sv.dataset.save);msg.textContent=r.error?"Couldn't save":"Saved";return}
+  const q=g("quote");
+  const r=await db.from("orders").update({quote:q===""?null:Number(q),pay_url:null,pay_note:null}).eq("id",sv.dataset.save);msg.textContent=r.error?"Couldn't save":"Saved";return}
  if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);cp.nextElementSibling.textContent="Link copied"}catch(x){prompt("Customer link:",cp.dataset.copy)}return}
  const b=e.target.closest("[data-f]");if(!b)return;const r=await db.storage.from("uploads").createSignedUrl(b.dataset.f,600,{download:true});if(r.data)location.href=r.data.signedUrl});
 const load=async()=>{const r=await db.from("orders").select("*");if(r.error){$("list").innerHTML='<p class="note">Could not load orders.</p>';return}orders=r.data;
