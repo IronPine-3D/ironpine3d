@@ -85,6 +85,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .st .amt{font-size:34px;font-weight:800;margin:10px 0 4px}
 .st a.btn{display:inline-flex;align-items:center;text-decoration:none;margin-top:12px}
 .warn{color:var(--acc);font-weight:600}
+.paynote{margin-top:14px;color:var(--ink);border-left:4px solid var(--acc)}
 .btn2[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 28px}
 @media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
@@ -141,7 +142,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
  <section id="v-done" class="done" hidden>
   <h2>Order received</h2>
   <p>Your order number is <b id="oid"></b>. We'll reply with a written quote within 1 business day. Questions? Email <a href="mailto:orders@ironpine3d.com">orders@ironpine3d.com</a>.</p>
-  <p>Save this link. It shows your quote and has the <b>Pay with Square</b> button once your quote is ready:<br><a id="olink" href="#"></a></p>
+  <p>Save this link. It shows your quote and your place in line. <b>Once your quote is approved, you'll receive a Square payment link.</b> Your order link:<br><a id="olink" href="#"></a></p>
   <p id="acctnote" hidden>You can also see this order any time under <b>My orders</b>.</p>
   <button class="btn" id="again" type="button">Place another order</button>
  </section>
@@ -203,7 +204,7 @@ const orderCard=(o,full)=>{const pos=o.queue_pos;const payable=okUrl(o.pay_url)&
  const line=pos?`<p class="${full?"amt":"big"}">You're #${Number(pos)} in line</p><p>${pos==1?"Your job is next on the printer.":`${Number(pos)-1} paid job${pos==2?"":"s"} ahead of yours.`}</p>`:"";
  return `<p>Order <b>${esc(o.id)}</b> · ${esc(o.type)}${o.created?" · "+esc(new Date(Number(o.created)).toLocaleDateString()):""}</p><p class="big">${esc(o.status)}</p><p>${esc(MSG[o.status]||"")}</p>`+line+
   (o.quote!=null?`<p class="${full?"amt":"big"}">${esc(money(o.quote))}</p><p>Quoted total${o.pay_note&&o.pay_note!=="Full payment"&&payable?` · this payment: <b>${esc(o.pay_note)}</b>`:""}</p>`:"")+
-  (payable?`<a class="btn" href="${esc(o.pay_url)}" rel="noopener">Pay with Square</a>${full?'<p class="note" style="margin-top:14px">Secure checkout by Square. After you pay, we\'ll mark your order Paid and start work.</p>':""}`:"")};
+  (payable?`<a class="btn" href="${esc(o.pay_url)}" rel="noopener">Pay with Square</a>${full?'<p class="note" style="margin-top:14px">Secure checkout by Square. After you pay, we\'ll mark your order Paid and start work.</p>':""}`:["New","Quote sent"].includes(o.status)?'<p class="note paynote">You\'ll receive a Square payment link once your quote is approved. No payment is needed until then.</p>':"")};
 
 let mode="print",db=null,me=null,isAdmin=false,profile=null,recovery=false;
 try{db=window.supabase.createClient(SUPA_URL,SUPA_KEY)}catch(x){db=null}
